@@ -8,6 +8,7 @@ const STATIC_FILES = {
     "/styles.css": { file: "styles.css", type: "text/css; charset=utf-8" },
     "/review-markdown.js": { file: new URL("../../shared/review-markdown.js", import.meta.url), type: "text/javascript; charset=utf-8" },
     "/review-markdown.css": { file: new URL("../../shared/review-markdown.css", import.meta.url), type: "text/css; charset=utf-8" },
+    "/review-checklist.js": { file: new URL("../../shared/review-checklist.js", import.meta.url), type: "text/javascript; charset=utf-8" },
 };
 
 const CSP = [

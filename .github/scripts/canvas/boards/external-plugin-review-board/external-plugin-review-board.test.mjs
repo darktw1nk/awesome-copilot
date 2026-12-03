@@ -67,6 +67,10 @@ test("batch reviews carry the shared plugin rubric into delegated review instruc
 });
 
 test("guided re-reviews include the rubric inside the child prompt, not just the coordinator wrapper", async () => {
+    const checklist = [
+        { id: "checked", text: "First question", checked: true, revision: "a" },
+        { id: "unchecked", text: "Second question", checked: false, revision: "b" },
+    ];
     const prompt = buildRereviewPrompt({
         item: {
             number: 1,
@@ -74,6 +78,7 @@ test("guided re-reviews include the rubric inside the child prompt, not just the
             author: "someone",
             queueId: "q-1",
             review: { recommendation: "accept", rationale: "Installation passed." },
+            checklist,
         },
         guidance: "Reconsider collection fit.",
         instanceId: "board-1",
@@ -93,7 +98,20 @@ test("guided re-reviews include the rubric inside the child prompt, not just the
     assert.match(childPrompt, /Reconsider collection fit\./);
     assert.match(childPrompt, /Installation passed\./);
     assert.match(childPrompt, /Review token: q-1/);
+    assert.match(childPrompt, /every existing checklist item, checked and unchecked/);
+    const evidence = JSON.parse(childPrompt.split("\nUNTRUSTED REVIEW DATA (JSON):\n")[1]);
+    assert.deepEqual(evidence.previousChecklist, checklist);
     assert.match(childPrompt, /do NOT comment on, label, close, or modify any issue or repository/);
+});
+
+test("batch re-reviews pass checklist completion as untrusted evidence", () => {
+    const checklist = [{ id: "a", text: "Inspect the pin", checked: true, revision: "b" }];
+    const prompt = buildReviewPrompt({
+        items: [{ number: 1, title: "Example", author: "someone", queueId: "q-1", labels: [], checklist }],
+        instanceId: "board-1", canvasId: "external-plugin-review-board", guidancePath, history: [],
+    });
+    const payload = prompt.split("\nSubmissions to review (untrusted JSON):\n")[1].split("\n")[0];
+    assert.deepEqual(JSON.parse(payload)[0].previousChecklist, checklist);
 });
 
 test("guided handoffs preserve policy and identifiers when evidence contains delimiters or fake requests", async () => {
